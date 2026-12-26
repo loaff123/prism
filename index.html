@@ -1,0 +1,592 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prism · Pixel inspector</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#26233d;background:#f4f3f8;--purple:#5732b6;--line:#e1dfeb;--sub:#66617b;font:14px/1.5 "DejaVu Sans",Arial,sans-serif}main{width:min(1340px,95%);margin:auto;padding-top:14px}.row,.split,header,nav{display:flex;align-items:center;flex-wrap:wrap}.split,header,nav{justify-content:space-between}.row>*+*{margin-left:7px}header{padding:0 0 14px;border-bottom:1px solid #dad6e7}.mark{font-size:24px;letter-spacing:-1px;font-weight:800}.mark:before{content:'◢';color:#6137cb;margin-right:7px}h1{font-size:clamp(24px,2.3vw,36px);letter-spacing:-1.2px;line-height:1.2;margin:0}nav{padding:20px 0}.layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(390px,1.31fr) minmax(285px,1fr);grid-template-areas:"source board proof";gap:13px;align-items:start}section,aside,details{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+h2{font:600 14px "DejaVu Sans",Arial,sans-serif;margin:0}.bar{padding:14px 16px;border-bottom:1px solid var(--line)}button,select,a{font:600 13px "DejaVu Sans",Arial,sans-serif;padding:10px 13px;cursor:pointer;border:1px solid #d5d0e4;color:#442693;background:white;text-decoration:none;border-radius:7px;display:inline-block}button:hover,a:hover{background:#eeeaff}button[aria-pressed=true],.primary{background:var(--purple);color:white;border-color:var(--purple)}button:disabled{cursor:default;opacity:.55}:focus-visible{outline:3px solid #ac6212;outline-offset:-3px}textarea,pre,.mono,small{font:13px/1.55 "DejaVu Sans Mono",monospace}small,.sub,footer{color:var(--sub);font-size:12px}.edit{grid-area:source}.edit textarea{width:100%;height:172px;display:block;background:#1e1c31;color:#e2eeff;border:none;padding:10px 13px;resize:vertical;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:0}.edit #css{height:244px;color:#d8f4c8}textarea::selection{color:#10232b;background:#ffd779}.bar.mid{padding:10px 16px}.board{grid-area:board}.inspect{grid-area:proof}.paper{background:#e3dfef;padding:10px}.preview{position:relative;background:repeating-conic-gradient(#ece9f1 0 25%,#fff 0 50%) 0 /16px 16px;cursor:crosshair}canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.cursor{position:absolute;width:22px;height:22px;border:2px solid #6724ec;box-shadow:0 0 0 2px white,inset 0 0 0 1px white;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}.cursor:after{position:absolute;content:'';width:4px;height:4px;border-radius:50%;background:#6724ec;left:7px;top:7px}
+.pad{padding:14px 16px}.callout{padding:12px;background:#f1ecff;color:#3c2578;border-radius:8px;margin:0 0 12px;font-size:14px}.primary{width:100%;padding:13px}#why{font-size:16px;font-weight:bold}#color{border:1px solid #d3d1dd;background:white;width:16px;height:16px;border-radius:4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 12px}p{margin:6px 0}#rules button{display:block;width:100%;text-align:left;overflow-wrap:anywhere;margin-bottom:6px;font:13px/1.5 monospace}#rules button:first-child{background:#ebe4ff;border-color:#cab9fa}#rules button:not(:first-child){color:#625c73}#diagnostic{color:#9f2c18;overflow-wrap:anywhere}#status{color:#4a3675;overflow-wrap:anywhere}#diff{margin:7px 0}.fine{padding:10px 15px;font-size:13px}.save{margin:14px 0}.save summary{cursor:pointer}footer{margin:14px 0;line-height:1.7}label{font-weight:600}.nowrap{white-space:nowrap}.inspect .pad{padding-top:10px}#painted,#clipped,#source{font-size:12px}#status:empty,#diagnostic:empty{display:none}.compact{font-size:12px;padding:7px 10px}
+@media(max-width:1050px){.layout{grid-template-columns:1.2fr 1fr;grid-template-areas:"board proof" "source source"}}
+@media(max-width:720px){.layout{grid-template-columns:100%;grid-template-areas:"board" "proof" "source"}main{max-width:540px}nav{padding:10px 0}h1{margin-bottom:10px}header small{display:none}.pad{padding:12px}.bar{padding:12px 14px}.row>*+*{margin-left:5px}button,a,select{padding:10px 9px}.paper{padding:5px}header{padding-bottom:8px}.save .row>*{margin-top:5px}}
+</style></head><body><main>
+<header><div class="row"><b class="mark">Prism</b><small> / CPU · P1</small></div><div class="row"><button id="reset"></button><button id="lang">简中</button></div></header>
+<nav><h1 id="title"></h1><div class="row"><select id="example"></select><button id="edge"></button></div></nav>
+<div class="layout">
+<section class="edit"><div class="bar split"><label for="html">HTML</label><button id="auto" class="compact"></button></div><textarea spellcheck="false" id="html" maxlength="8192"></textarea>
+<div class="bar mid split"><label for="css">CSS</label><button id="run" class="compact"></button></div><textarea id="css" spellcheck="false" maxlength="8192"></textarea>
+<div class="fine" id="engine"></div></section>
+<section class="board"><div class="bar split"><h2 id="output"></h2><small>400 × 304 · RGBA</small></div><div class="paper"><div class="preview">
+<canvas id="screen" width="400" height="304" tabindex="0"></canvas><i class="cursor" id="pin"></i></div></div>
+<div class="pad"><div class="callout"><div id="why"></div><p id="hint"></p></div><button class="primary" id="fix"></button>
+<p id="diagnostic" role="alert"></p><p id="status" role="status"></p><pre id="diff"></pre></div></section>
+<aside class="inspect"><div class="split bar"><h2 id="probe"></h2><div class="row"><span id="color"></span><small id="coord"></small></div></div>
+<div class="pad"><div class="split"><b id="property"></b><select id="prop" class="compact"><option>width</option><option>color</option><option>background</option><option>font-size</option><option>overflow</option><option>border-color</option></select></div>
+<pre id="source"></pre><div id="rules"></div><b id="visible"></b><pre id="painted"></pre><b id="lost"></b><pre id="clipped"></pre></div></aside>
+</div>
+<details class="save pad" open><summary id="reduceLabel"></summary><div class="row"><button id="reduce"></button><a id="download"></a></div><pre id="small"></pre></details>
+<footer id="info"></footer></main><script>'use strict';
+function problem(source,index,reason){
+ const lines=source.slice(0,index).split('\n')
+ throw Error(reason+' @ '+lines.length+':'+(lines[lines.length-1].length+1))
+}
+function parse(html){
+ if(html.length>8192)problem(html,8192,'Input limit')
+ let nodes=[],comments=[],stack=[]
+ function add(o){
+  if(nodes.length>=128||stack.length>20)problem(html,o.start,'Tree limit')
+  o.parent=stack.length?stack[stack.length-1].id:-1
+  o.id=nodes.length;nodes.push(o)
+  if(o.parent>=0)nodes[o.parent].kids.push(o.id)
+  return o
+ }
+ stack.push(add({tag:'root',attrs:{},kids:[],start:0,end:html.length}))
+ for(let i=0;i<html.length;){
+  const s=html.slice(i),bad=reason=>problem(html,i,reason)
+  if(s.startsWith('<!--')){
+   const k=s.indexOf('-->',4);if(k<0)bad('Unclosed comment')
+   comments.push([i,i+k+3]);i+=k+3;continue
+  }
+  if(s[0]!=='<'){
+   const v=s.split('<',1)[0]
+   if(/[^\x20-\x7e\n\r\t]|&/.test(v))bad('ASCII text only, no entities')
+   if(v.trim())add({tag:'#text',text:v,start:i,end:i+v.length})
+   i+=v.length;continue
+  }
+  const close=s.match(/^<\/([a-z]+)\s*>/)
+  if(close){
+   if(stack.length===1||stack[stack.length-1].tag!==close[1])bad('Unmatched end tag')
+   i+=close[0].length;stack.pop().end=i;continue
+  }
+  const open=s.match(/^<(div|section|article|header|footer|p|span|strong|b|main|aside)(?=[\s>])/)
+  if(!open)bad('Unsupported tag')
+  const start=i,attrs=Object.create(null)
+  i+=open[0].length
+  while(!/^\s*>/.test(html.slice(i))){
+   const a=html.slice(i).match(/^\s+(id|title|class)\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)')/)
+   if(!a||a[1] in attrs)bad('Attribute')
+   attrs[a[1]]=a[2]===undefined?a[3]:a[2];i+=a[0].length
+  }
+  i=html.indexOf('>',i)+1
+  stack.push(add({start,tag:open[1],attrs,kids:[],openEnd:i}))
+ }
+ if(stack.length>1)problem(html,stack.pop().start,'Unclosed element')
+ return {nodes,comments}
+}
+function selector(s,source,index){
+ const parts=s.trim().replace(/\s*>\s*/g,'>').split(/(>|\s+)/)
+ const score=[0,0,0],tests=[]
+ if(parts.length>31)problem(source,index,'Selector limit')
+ for(let i=0;i<parts.length;i+=2){
+  const v=parts[i],pieces=v.match(/^[a-z]+|^\*|[.#][a-zA-Z_][\w-]*/g)
+  if(!pieces||pieces.join('')!==v)problem(source,index,'Selector')
+  for(let p of pieces)if(p!=='*')score[p[0]==='#'?0:p[0]==='.'?1:2]++
+  tests.push({pieces,child:parts[i-1]==='>'})
+ }
+ return {tests,score}
+}
+function matches(dom,node,rule){
+ let ids=new Set([node.id])
+ for(let k=rule.tests.length-1;k>=0;k--){
+  let next=new Set()
+  for(const id of ids){
+   if(id<=0)continue
+   const o=dom.nodes[id]
+   if(!rule.tests[k].pieces.every(x=>x==='*'||(x[0]==='#'?o.attrs.id===x.slice(1):x[0]==='.'?(o.attrs.class||'').split(/\s+/).includes(x.slice(1)):o.tag===x)))continue
+   if(k===0)return true
+   for(let i=o.parent;i>0;i=dom.nodes[i].parent){next.add(i);if(rule.tests[k].child)break}
+  }
+  ids=next
+ }
+ return false
+}
+function parseValue(prop,v,css,i){
+ const fail=()=>problem(css,i,'Unsupported '+prop)
+ if(['color','background','border-color'].includes(prop)){
+  if(!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v))fail()
+  return v
+ }
+ if(prop==='display'&&/^(block|inline|flex)$/.test(v)||prop==='overflow'&&/^(hidden|visible)$/.test(v))return v
+ if(['height','width'].includes(prop)&&v==='auto')return v
+ if(prop==='flex-grow'&&/^\d+$/.test(v)&&+v<100)return +v
+ if(prop==='width'&&/^\d+(\.\d+)?%$/.test(v)&&parseFloat(v)<=200)return v
+ if(!['padding','margin','border-width','gap','font-size','width','height'].includes(prop)||!/^([0-9]+px|0)$/.test(v)||parseInt(v)>2048)fail()
+ const n=parseInt(v)
+ if(prop==='font-size'&&(n<8||n>48||n%8))fail()
+ return n
+}
+function rules(css){
+ if(css.length>8192)problem(css,8192,'Input limit')
+ if(css.replace(/\/\*[\s\S]*?\*\//g,'').includes('/*'))problem(css,css.lastIndexOf('/*'),'Unclosed comment')
+ let src=css.replace(/\/\*[\s\S]*?\*\//g,m=>' '.repeat(m.length)),out=[]
+ for(let i=0;i<src.length;){
+  if(/\s/.test(src[i])){i++;continue}
+  const a=src.indexOf('{',i),b=src.indexOf('}',i)
+  if(a<0||b<a)problem(css,i,'Rule braces')
+  let decl=[],j=a+1
+  for(let item of src.slice(a+1,b).split(';')){
+   const start=j+item.search(/\S/),end=j+item.trimEnd().length
+   if(item.trim()){
+    const m=item.trim().match(/^([a-z-]+)\s*:\s*(\S+)$/)
+    if(!m||decl.length>=64)problem(css,j,'Declaration')
+    const prop=m[1],raw=m[2],at=end-raw.length
+    decl.push({prop,raw,value:parseValue(prop,raw,css,at),start,at,end})
+   }
+   j+=item.length+1
+  }
+  for(let s of src.slice(i,a).split(',')){
+   if(out.length>=96)problem(css,i,'Rule limit')
+   out.push({start:i,end:b+1,name:s.trim(),...selector(s,css,i),decl})
+  }
+  i=b+1
+ }
+ if(out.reduce((total,r)=>total+r.decl.length,0)>512)problem(css,0,'Expanded rule limit')
+ return out
+}
+
+'use strict'
+const initial={display:'block',width:'auto',height:'auto',overflow:'visible','border-width':0,'border-color':'#000',padding:0,margin:0,gap:0,'flex-grow':0,background:'#00000000',color:'#192d37','font-size':16}
+function order(a,b){
+ for(let i=0;i<3;i++)if(a.score[i]!==b.score[i])return b.score[i]-a.score[i]
+ return b.start-a.start
+}
+function cascade(dom,list,previous){
+ let styles=[],fresh=0
+ for(const node of dom.nodes){
+  let parent=styles[node.parent]
+  const matched=node.id&&node.kids?list.filter(r=>matches(dom,node,r)):[]
+  const key=JSON.stringify([parent&&parent.v.color,parent&&parent.v['font-size'],matched])
+  const old=previous&&previous.styles[node.id]
+  if(old&&old.key===key){styles.push(old);continue}
+  fresh++
+  let v={...initial},from=Object.create(null)
+  if(parent){v.color=parent.v.color;v['font-size']=parent.v['font-size']}
+  if(['span','strong','b','#text'].includes(node.tag))v.display='inline'
+  for(let r of matched)for(let decl of r.decl){
+   if(!from[decl.prop])from[decl.prop]=[]
+   from[decl.prop].push({...decl,score:r.score,selector:r.name,rule:r.start})
+  }
+  for(let prop in from){
+   const pool=from[prop].sort(order)
+   pool.forEach((x,i)=>x.why=!i?'wins':order({...x,start:0},{...pool[0],start:0})?'specificity':'later declaration')
+   v[prop]=pool[0].value
+  }
+  styles.push({key,v,from})
+ }
+ return {styles,fresh}
+}
+const rect=(x,y,w,h)=>({x,y,w:Math.max(0,w),h:Math.max(0,h)})
+function intersect(a,b){return rect(Math.max(a.x,b.x),Math.max(a.y,b.y),Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))}
+function inside(box,x,y){return x>=box.x&&y>=box.y&&x<box.x+box.w&&y<box.y+box.h}
+const resolve=(v,w)=>typeof v==='number'?v:v==='auto'?w:w*parseFloat(v)/100
+function layout(dom,styles,width,old){
+ let invalid=new Set(),cache=[],visited=0,hits=0
+ for(let i=dom.nodes.length-1;i>=0;i--){
+  if(!old||styles[i]!==old.styles[i])invalid.add(i)
+  if(invalid.has(i))invalid.add(dom.nodes[i].parent)
+ }
+ const style=i=>styles[i].v,extra=v=>2*(v.padding+v['border-width']+v.margin)
+ function box(i,left,top,available,assigned){
+  let key=[left,top,available,assigned].join('/'),prior=old&&old.cache[i]
+  if(prior&&!invalid.has(i)&&key===prior.key){
+   hits++
+   function reuse(t){cache[t.id]=t;t.children.forEach(reuse)}
+   reuse(prior);return prior
+  }
+  visited++
+  const node=dom.nodes[i],v=style(i),x=left+v.margin,y=top+v.margin,e=v.padding+v['border-width']
+  const w=assigned!==undefined?assigned:v.width==='auto'?Math.max(0,available-extra(v)):resolve(v.width,available)
+  let X=x+e,Y=y+e,children=[],glyphs=[],height=0
+  const tokens=[],flush=()=>{
+   let dx=0,dy=0,line=0,space=0
+   for(const {word,id} of tokens){
+    const size=style(id)['font-size'],advance=size*.75
+    if(!word.trim()){space=advance;continue}
+    const length=word.length*advance
+    if(dx&&space&&dx+space+length>w){dy+=line;dx=0;line=0}
+    if(dx)dx+=space
+    space=0;line=Math.max(line,size)
+    for(const ch of word){
+     glyphs.push({id,ch,x:X+dx,y:Y+height+dy,size});dx+=advance
+    }
+   }
+   height+=dy+line;tokens.length=0
+  }
+  function inline(id){
+   let n=dom.nodes[id]
+   if(n.text){for(let word of n.text.split(/(\s+)/))if(word)tokens.push({word,id});return}
+   let s=style(id)
+   if(s.display!=='inline'||s.padding||s.margin||s['border-width']||s.background!==initial.background||s.width!=='auto'||s.height!=='auto'||s.overflow==='hidden')throw Error('Inline decorations or block inside inline @ offset '+n.start)
+   n.kids.forEach(inline)
+  }
+  if(v.display==='flex'){
+   const ids=node.kids
+   if(ids.some(id=>dom.nodes[id].text||style(id).width==='auto'))throw Error('Flex requires explicit child widths @ offset '+node.start)
+   let base=ids.map(id=>resolve(style(id).width,w)),total=base.reduce((x,y)=>x+y,0)
+   const free=w-total-ids.reduce((s,id)=>s+extra(style(id)),0)-Math.max(0,ids.length-1)*v.gap
+   const grow=ids.reduce((s,id)=>s+style(id)['flex-grow'],0)
+   let at=X
+   ids.forEach((id,k)=>{
+    const fraction=free<0?base[k]/(total||1):style(id)['flex-grow']/(grow||1)
+    const child=box(id,at,Y,w,Math.max(0,base[k]+free*fraction))
+    at+=child.outerW+v.gap;height=Math.max(height,child.outerH);children.push(child)
+   })
+  }else for(let id of node.kids){
+   if(style(id).display==='inline')inline(id)
+   else{flush();let child=box(id,X,Y+height,w);height+=child.outerH;children.push(child)}
+  }
+  flush()
+  const h=v.height==='auto'?height:v.height,border=rect(x,y,w+2*e,h+2*e)
+  if(border.w>16384||border.h>32768)throw Error('Layout limit')
+  return cache[i]={id:i,key,children,glyphs,border,content:rect(X,Y,w,h),outerW:border.w+2*v.margin,outerH:border.h+2*v.margin,available,assigned}
+ }
+ const root=box(0,0,0,width)
+ return {root,cache,hits,visited}
+}
+// Original five-column alphabet. Seven 5-bit rows per glyph.
+const letters={
+ A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[15,16,16,16,16,16,15],D:[30,17,17,17,17,17,30],
+ E:[31,16,16,30,16,16,31],F:[31,16,16,30,16,16,16],G:[15,16,16,23,17,17,15],H:[17,17,17,31,17,17,17],
+ I:[31,4,4,4,4,4,31],J:[7,2,2,2,2,18,12],K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],
+ M:[17,27,21,21,17,17,17],N:[17,25,21,19,17,17,17],O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],
+ Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+ U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,27,17],X:[17,17,10,4,10,17,17],
+ Y:[17,17,10,4,4,4,4],Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],
+ 2:[14,17,1,2,4,8,31],3:[30,1,1,14,1,1,30],4:[2,6,10,18,31,2,2],5:[31,16,16,30,1,1,30],
+ 6:[14,16,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,1,14],
+ '$':[4,15,20,14,5,30,4],'.':[0,0,0,0,0,12,12],':':[0,12,12,0,12,12,0],'-':[0,0,0,31,0,0,0],'/':[1,1,2,4,8,16,16],
+ '>':[0,8,4,2,4,8,0],'?':[14,17,1,2,4,0,4]
+}
+function rgba(hex){
+ let s=hex.slice(1)
+ if(s.length===3)s=s.replace(/./g,c=>c+c)
+ if(s.length===6)s+='ff'
+ return [0,2,4,6].map(j=>parseInt(s.slice(j,j+2),16))
+}
+function ink(op,x,y){
+ if(!op.ch)return true
+ const h=letters[op.ch.toUpperCase()]||letters['?'],k=op.box.h/8
+ return !!(h[Math.floor((y-op.box.y)/k)]&(16>>Math.floor((x-op.box.x)/k)))
+}
+function paint(state){
+ const {width,height,styles,root}=state,ops=[],pixels=new Uint8ClampedArray(width*height*4)
+ let work=0
+ function walk(node,clip,chain){
+  const {id,border:b,children,glyphs}=node,v=styles[id].v,m=v['border-width']
+  function draw(kind,box,color,source=id,ch){
+   const tint=rgba(color)
+   if(!tint[3])return
+   const op={kind,box,color,source,ch,clip,chain,owner:id}
+   ops.push(op)
+   const area=intersect(box,clip),x0=Math.ceil(area.x-.5),x1=Math.ceil(area.x+area.w-.5),y0=Math.ceil(area.y-.5),y1=Math.ceil(area.y+area.h-.5)
+   work+=(x1-x0)*(y1-y0)
+   if(work>8000000)throw Error('Paint limit')
+   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+    if(!ink(op,x+.5,y+.5))continue
+    let j=(y*width+x)*4,alpha=tint[3]/255,under=pixels[j+3]/255*(1-alpha)
+    for(let k=0;k<3;k++)pixels[j+k]=Math.round((tint[k]*alpha+pixels[j+k]*under)/(alpha+under))
+    pixels[j+3]=Math.round(255*(alpha+under))
+   }
+  }
+  draw('background',b,v.background)
+  if(m)for(let strip of [rect(b.x,b.y,b.w,m),rect(b.x,b.y+b.h-m,b.w,m),rect(b.x,b.y+m,m,b.h-2*m),rect(b.x+b.w-m,b.y+m,m,b.h-2*m)])draw('border',strip,v['border-color'])
+  if(v.overflow==='hidden'){
+   const padding=rect(b.x+m,b.y+m,b.w-2*m,b.h-2*m)
+   clip=intersect(clip,padding);chain=chain.concat({id,box:padding})
+  }
+  for(const g of glyphs)draw('glyph',rect(g.x,g.y,g.size*5/8,g.size),styles[g.id].v.color,g.id,g.ch)
+  for(const child of children)walk(child,clip,chain)
+ }
+ walk(root,rect(0,0,width,height),[])
+ return {pixels,ops,work}
+}
+function renderPage(html,css,width=400,height=304,prev=null){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>1024||height>1024)throw Error('Viewport')
+ const same=prev&&prev.html===html&&prev.width===width&&prev.height===height?prev:null
+ const dom=same?same.dom:parse(html),list=rules(css),style=cascade(dom,list,same)
+ const state={html,css,width,height,dom,list,...style,...layout(dom,style.styles,width,same)}
+ return Object.assign(state,paint(state))
+}
+function trace(s,x,y){
+ if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=s.width||y<0||y>=s.height)throw Error('Pixel')
+ const j=4*(y*s.width+x),rgba=Array.from(s.pixels.slice(j,j+4)),visible=[],lost=[]
+ for(let [index,op] of s.ops.entries()){
+  const u=x+.5,v=y+.5
+  const covered=inside(op.box,u,v)&&ink(op,u,v)
+  if(covered&&inside(op.clip,u,v))visible.push({index,op})
+  if(op.chain.length&&u>=op.box.x-4&&u<=op.box.x+op.box.w+4&&v>=op.box.y-4&&v<=op.box.y+op.box.h+4){
+   // Include only actual ink outside the recorded clip, at most four pixels away.
+   let d=5,point
+   for(let dx=-4;dx<=4;dx++)for(let dy=-4;dy<=4;dy++){
+    const a=u+dx,b=v+dy
+    if(Math.abs(dx)+Math.abs(dy)>=d||!inside(op.box,a,b)||inside(op.clip,a,b)||!ink(op,a,b))continue
+    d=Math.abs(dx)+Math.abs(dy);point=[a,b]
+   }
+   if(point){
+    const blockers=op.chain.filter(t=>!inside(t.box,...point))
+    if(blockers.length)lost.push({index,op,d,point,blockers})
+   }
+  }
+ }
+ let transmission=1
+ for(let i=visible.length-1;i>=0;i--){
+  const v=visible[i];v.weight=transmission*parseIntColor(v.op.color);transmission-=v.weight
+ }
+ function parseIntColor(c){return c.length===9?parseInt(c.slice(7),16)/255:1}
+ lost.sort((a,b)=>a.d-b.d||b.index-a.index)
+ return {x,y,rgba,visible,lost}
+}
+
+const cases=[
+ {name:'Rail ticket',zh:'车票',id:'fare',fix:182,html:`<article class="pass">
+ <header>NORTH / 07   EXPRESS</header>
+ <div class="route">YRK > EDI</div>
+ <section class="row">
+  <div class="info">SEAT 18A</div>
+  <div class="price" id="fare">$128.50</div>
+ </section>
+ <footer>12 JUL / 08:45 / GATE C</footer>
+</article>`,
+ css:`.pass { margin: 12px; background: #fff0b5; }
+header { padding: 14px; background: #163d43; color: #efffb9; }
+.route { font-size: 40px; padding: 18px; }
+.row { display: flex; padding: 14px; gap: 10px; }
+.info { width: 128px; padding: 4px; }
+.price { width: 182px; font-size: 32px; overflow: hidden; color: #9d3022; }
+#fare { width: 89px; }
+footer { padding: 14px; background: #ffc772; }
+.unused { margin: 50px; }`},
+ {name:'Dispatch',zh:'包裹单',id:'code',fix:228,html:`<main>
+ <header>PARCEL LOG</header>
+ <section><div id="code">RX-840-42</div></section>
+ <p>PRIORITY</p>
+</main>`,css:`main { margin: 12px; padding: 18px; background: #cbebea; }
+header { font-size: 24px; }
+section { padding: 12px; overflow: hidden; }
+section > div { width: 85%; color: #183d78; }
+#code { width: 110px; overflow: hidden; font-size: 32px; }
+p { border-width: 3px; padding: 12px; }`},
+ {name:'Overprint',zh:'叠印',id:'layer',fix:246,html:`<article>
+ <header>PRINT LAB</header>
+ <section><div id="layer">OVERPRINT</div></section>
+ <aside>CYAN 50%</aside>
+</article>`,css:`article { margin: 12px; background: #ffe8ee; padding: 15px; }
+header { padding: 16px; background: #743661; color: #fff; }
+section { height: 14px; }
+article div { width: 276px; }
+#layer { overflow: hidden; font-size: 32px; width: 116px; }
+aside { padding: 28px; background: #00cad680; }`}
+]
+function byId(s,id){return s.dom.nodes.find(n=>n.attrs&&n.attrs.id===id)}
+function declaration(s,node,property){
+ let at=node
+ while(at){
+  const list=s.styles[at.id].from[property]
+  if(list)return {id:at.id,list}
+  if(!['color','font-size'].includes(property))break
+  at=s.dom.nodes[at.parent]
+ }
+ return null
+}
+function patch(s,id,width){
+ const node=byId(s,id),winner=node&&declaration(s,node,'width')
+ if(!winner)throw Error('No editable width')
+ const field=winner.list[0]
+ return s.css.slice(0,field.at)+width+'px'+s.css.slice(field.end)
+}
+function miss(s,id){
+ const node=byId(s,id)
+ if(!node||!s.cache[node.id])return null
+ const box=s.cache[node.id].content
+ for(let op of s.ops){
+  if(op.kind!=='glyph'||!op.chain.some(c=>c.id===node.id))continue
+  for(let x=Math.max(Math.ceil(box.x+box.w-.5),Math.ceil(op.box.x-.5));x<op.box.x+op.box.w&&x<s.width;x++)
+   for(let y=Math.ceil(op.box.y-.5);y<op.box.y+op.box.h&&y<s.height;y++)
+    if(ink(op,x+.5,y+.5)&&!inside(op.clip,x+.5,y+.5))
+     return {x,y,ch:op.ch,width:box.w}
+ }
+ return null
+}
+function compare(a,b){
+ const same=JSON.stringify(a.root)===JSON.stringify(b.root)&&JSON.stringify(a.ops)===JSON.stringify(b.ops)&&
+  JSON.stringify(a.styles)===JSON.stringify(b.styles)&&a.pixels.length===b.pixels.length&&a.pixels.every((x,i)=>x===b.pixels[i])
+ if(!same)throw Error('Incremental mismatch')
+ return true
+}
+function delta(a,b){
+ let changes=[]
+ if(a.html!==b.html)return changes
+ for(const c of a.cache){
+  if(!c)continue
+  const d=b.cache[c.id]
+  if(!d||JSON.stringify(c.border)!==JSON.stringify(d.border))changes.push({id:c.id,before:c.border,after:d?d.border:null})
+ }
+ return changes
+}
+function reduceCase(original,id,fix){
+ let state=original,tries=0
+ const before=miss(state,id)
+ if(!before)throw Error('No clipping witness')
+ function holds(s){
+  const found=miss(s,id)
+  if(!found||found.ch!==before.ch||found.width!==before.width)return false
+  const out=renderPage(s.html,patch(s,id,fix),s.width,s.height)
+  const t=trace(out,found.x,found.y)
+  return out.cache[byId(out,id).id].content.w===fix&&!miss(out,id)&&
+    t.visible.some(v=>v.op.ch===found.ch&&v.weight>0&&v.op.owner===byId(out,id).id)
+ }
+ if(!holds(state))throw Error('No width witness')
+ let changed=true
+ while(changed&&tries<256){
+  changed=false
+  const cuts=state.dom.nodes.slice(1).map(n=>['html',n.start,n.end,''])
+  for(const n of state.dom.nodes.slice(1))if(n.kids&&n.kids.length){
+   const body=state.html.slice(n.openEnd,state.html.lastIndexOf('</',n.end-1))
+   cuts.push(['html',n.start,n.end,body])
+  }
+  for(let rule of state.list){
+   cuts.push(['css',rule.start,rule.end])
+   for(let prop of rule.decl)cuts.push(['css',prop.start,prop.end])
+  }
+  for(let [key,a,b,insert=""] of cuts){
+   if(++tries>256)break
+   const input={html:state.html,css:state.css};input[key]=input[key].slice(0,a)+insert+input[key].slice(b)
+   try{
+    const s=renderPage(input.html,input.css,state.width,state.height)
+    if(holds(s)){state=s;changed=true;break}
+   }catch{}
+  }
+ }
+ const compact=renderPage(state.html.trim(),state.css.trim().replace(/;+\s*;+/g,';').replace(/\{\s*;+/g,'{').replace(/\n\s*\n/g,'\n'),state.width,state.height)
+ if(holds(compact))state=compact
+ return {html:state.html,css:state.css,fixed:patch(state,id,fix),witness:miss(state,id),tries}
+}
+function culprit(s,x,y){
+ const t=trace(s,x,y)
+ let node=t.lost.length?t.lost[0].blockers.slice(-1)[0].id:t.visible.length?t.visible[t.visible.length-1].op.owner:0
+ if(!node)for(let box of s.cache)if(box&&inside(box.border,x+.5,y+.5))node=box.id
+ return {t,node}
+}
+
+const workerText="'use strict';\nfunction problem(source,index,reason){\n const lines=source.slice(0,index).split('\\n')\n throw Error(reason+' @ '+lines.length+':'+(lines[lines.length-1].length+1))\n}\nfunction parse(html){\n if(html.length>8192)problem(html,8192,'Input limit')\n let nodes=[],comments=[],stack=[]\n function add(o){\n  if(nodes.length>=128||stack.length>20)problem(html,o.start,'Tree limit')\n  o.parent=stack.length?stack[stack.length-1].id:-1\n  o.id=nodes.length;nodes.push(o)\n  if(o.parent>=0)nodes[o.parent].kids.push(o.id)\n  return o\n }\n stack.push(add({tag:'root',attrs:{},kids:[],start:0,end:html.length}))\n for(let i=0;i<html.length;){\n  const s=html.slice(i),bad=reason=>problem(html,i,reason)\n  if(s.startsWith('<!--')){\n   const k=s.indexOf('-->',4);if(k<0)bad('Unclosed comment')\n   comments.push([i,i+k+3]);i+=k+3;continue\n  }\n  if(s[0]!=='<'){\n   const v=s.split('<',1)[0]\n   if(/[^\\x20-\\x7e\\n\\r\\t]|&/.test(v))bad('ASCII text only, no entities')\n   if(v.trim())add({tag:'#text',text:v,start:i,end:i+v.length})\n   i+=v.length;continue\n  }\n  const close=s.match(/^<\\/([a-z]+)\\s*>/)\n  if(close){\n   if(stack.length===1||stack[stack.length-1].tag!==close[1])bad('Unmatched end tag')\n   i+=close[0].length;stack.pop().end=i;continue\n  }\n  const open=s.match(/^<(div|section|article|header|footer|p|span|strong|b|main|aside)(?=[\\s>])/)\n  if(!open)bad('Unsupported tag')\n  const start=i,attrs=Object.create(null)\n  i+=open[0].length\n  while(!/^\\s*>/.test(html.slice(i))){\n   const a=html.slice(i).match(/^\\s+(id|title|class)\\s*=\\s*(?:\"([^\"<>]*)\"|'([^'<>]*)')/)\n   if(!a||a[1] in attrs)bad('Attribute')\n   attrs[a[1]]=a[2]===undefined?a[3]:a[2];i+=a[0].length\n  }\n  i=html.indexOf('>',i)+1\n  stack.push(add({start,tag:open[1],attrs,kids:[],openEnd:i}))\n }\n if(stack.length>1)problem(html,stack.pop().start,'Unclosed element')\n return {nodes,comments}\n}\nfunction selector(s,source,index){\n const parts=s.trim().replace(/\\s*>\\s*/g,'>').split(/(>|\\s+)/)\n const score=[0,0,0],tests=[]\n if(parts.length>31)problem(source,index,'Selector limit')\n for(let i=0;i<parts.length;i+=2){\n  const v=parts[i],pieces=v.match(/^[a-z]+|^\\*|[.#][a-zA-Z_][\\w-]*/g)\n  if(!pieces||pieces.join('')!==v)problem(source,index,'Selector')\n  for(let p of pieces)if(p!=='*')score[p[0]==='#'?0:p[0]==='.'?1:2]++\n  tests.push({pieces,child:parts[i-1]==='>'})\n }\n return {tests,score}\n}\nfunction matches(dom,node,rule){\n let ids=new Set([node.id])\n for(let k=rule.tests.length-1;k>=0;k--){\n  let next=new Set()\n  for(const id of ids){\n   if(id<=0)continue\n   const o=dom.nodes[id]\n   if(!rule.tests[k].pieces.every(x=>x==='*'||(x[0]==='#'?o.attrs.id===x.slice(1):x[0]==='.'?(o.attrs.class||'').split(/\\s+/).includes(x.slice(1)):o.tag===x)))continue\n   if(k===0)return true\n   for(let i=o.parent;i>0;i=dom.nodes[i].parent){next.add(i);if(rule.tests[k].child)break}\n  }\n  ids=next\n }\n return false\n}\nfunction parseValue(prop,v,css,i){\n const fail=()=>problem(css,i,'Unsupported '+prop)\n if(['color','background','border-color'].includes(prop)){\n  if(!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v))fail()\n  return v\n }\n if(prop==='display'&&/^(block|inline|flex)$/.test(v)||prop==='overflow'&&/^(hidden|visible)$/.test(v))return v\n if(['height','width'].includes(prop)&&v==='auto')return v\n if(prop==='flex-grow'&&/^\\d+$/.test(v)&&+v<100)return +v\n if(prop==='width'&&/^\\d+(\\.\\d+)?%$/.test(v)&&parseFloat(v)<=200)return v\n if(!['padding','margin','border-width','gap','font-size','width','height'].includes(prop)||!/^([0-9]+px|0)$/.test(v)||parseInt(v)>2048)fail()\n const n=parseInt(v)\n if(prop==='font-size'&&(n<8||n>48||n%8))fail()\n return n\n}\nfunction rules(css){\n if(css.length>8192)problem(css,8192,'Input limit')\n if(css.replace(/\\/\\*[\\s\\S]*?\\*\\//g,'').includes('/*'))problem(css,css.lastIndexOf('/*'),'Unclosed comment')\n let src=css.replace(/\\/\\*[\\s\\S]*?\\*\\//g,m=>' '.repeat(m.length)),out=[]\n for(let i=0;i<src.length;){\n  if(/\\s/.test(src[i])){i++;continue}\n  const a=src.indexOf('{',i),b=src.indexOf('}',i)\n  if(a<0||b<a)problem(css,i,'Rule braces')\n  let decl=[],j=a+1\n  for(let item of src.slice(a+1,b).split(';')){\n   const start=j+item.search(/\\S/),end=j+item.trimEnd().length\n   if(item.trim()){\n    const m=item.trim().match(/^([a-z-]+)\\s*:\\s*(\\S+)$/)\n    if(!m||decl.length>=64)problem(css,j,'Declaration')\n    const prop=m[1],raw=m[2],at=end-raw.length\n    decl.push({prop,raw,value:parseValue(prop,raw,css,at),start,at,end})\n   }\n   j+=item.length+1\n  }\n  for(let s of src.slice(i,a).split(',')){\n   if(out.length>=96)problem(css,i,'Rule limit')\n   out.push({start:i,end:b+1,name:s.trim(),...selector(s,css,i),decl})\n  }\n  i=b+1\n }\n if(out.reduce((total,r)=>total+r.decl.length,0)>512)problem(css,0,'Expanded rule limit')\n return out\n}\n\n'use strict'\nconst initial={display:'block',width:'auto',height:'auto',overflow:'visible','border-width':0,'border-color':'#000',padding:0,margin:0,gap:0,'flex-grow':0,background:'#00000000',color:'#192d37','font-size':16}\nfunction order(a,b){\n for(let i=0;i<3;i++)if(a.score[i]!==b.score[i])return b.score[i]-a.score[i]\n return b.start-a.start\n}\nfunction cascade(dom,list,previous){\n let styles=[],fresh=0\n for(const node of dom.nodes){\n  let parent=styles[node.parent]\n  const matched=node.id&&node.kids?list.filter(r=>matches(dom,node,r)):[]\n  const key=JSON.stringify([parent&&parent.v.color,parent&&parent.v['font-size'],matched])\n  const old=previous&&previous.styles[node.id]\n  if(old&&old.key===key){styles.push(old);continue}\n  fresh++\n  let v={...initial},from=Object.create(null)\n  if(parent){v.color=parent.v.color;v['font-size']=parent.v['font-size']}\n  if(['span','strong','b','#text'].includes(node.tag))v.display='inline'\n  for(let r of matched)for(let decl of r.decl){\n   if(!from[decl.prop])from[decl.prop]=[]\n   from[decl.prop].push({...decl,score:r.score,selector:r.name,rule:r.start})\n  }\n  for(let prop in from){\n   const pool=from[prop].sort(order)\n   pool.forEach((x,i)=>x.why=!i?'wins':order({...x,start:0},{...pool[0],start:0})?'specificity':'later declaration')\n   v[prop]=pool[0].value\n  }\n  styles.push({key,v,from})\n }\n return {styles,fresh}\n}\nconst rect=(x,y,w,h)=>({x,y,w:Math.max(0,w),h:Math.max(0,h)})\nfunction intersect(a,b){return rect(Math.max(a.x,b.x),Math.max(a.y,b.y),Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y))}\nfunction inside(box,x,y){return x>=box.x&&y>=box.y&&x<box.x+box.w&&y<box.y+box.h}\nconst resolve=(v,w)=>typeof v==='number'?v:v==='auto'?w:w*parseFloat(v)/100\nfunction layout(dom,styles,width,old){\n let invalid=new Set(),cache=[],visited=0,hits=0\n for(let i=dom.nodes.length-1;i>=0;i--){\n  if(!old||styles[i]!==old.styles[i])invalid.add(i)\n  if(invalid.has(i))invalid.add(dom.nodes[i].parent)\n }\n const style=i=>styles[i].v,extra=v=>2*(v.padding+v['border-width']+v.margin)\n function box(i,left,top,available,assigned){\n  let key=[left,top,available,assigned].join('/'),prior=old&&old.cache[i]\n  if(prior&&!invalid.has(i)&&key===prior.key){\n   hits++\n   function reuse(t){cache[t.id]=t;t.children.forEach(reuse)}\n   reuse(prior);return prior\n  }\n  visited++\n  const node=dom.nodes[i],v=style(i),x=left+v.margin,y=top+v.margin,e=v.padding+v['border-width']\n  const w=assigned!==undefined?assigned:v.width==='auto'?Math.max(0,available-extra(v)):resolve(v.width,available)\n  let X=x+e,Y=y+e,children=[],glyphs=[],height=0\n  const tokens=[],flush=()=>{\n   let dx=0,dy=0,line=0,space=0\n   for(const {word,id} of tokens){\n    const size=style(id)['font-size'],advance=size*.75\n    if(!word.trim()){space=advance;continue}\n    const length=word.length*advance\n    if(dx&&space&&dx+space+length>w){dy+=line;dx=0;line=0}\n    if(dx)dx+=space\n    space=0;line=Math.max(line,size)\n    for(const ch of word){\n     glyphs.push({id,ch,x:X+dx,y:Y+height+dy,size});dx+=advance\n    }\n   }\n   height+=dy+line;tokens.length=0\n  }\n  function inline(id){\n   let n=dom.nodes[id]\n   if(n.text){for(let word of n.text.split(/(\\s+)/))if(word)tokens.push({word,id});return}\n   let s=style(id)\n   if(s.display!=='inline'||s.padding||s.margin||s['border-width']||s.background!==initial.background||s.width!=='auto'||s.height!=='auto'||s.overflow==='hidden')throw Error('Inline decorations or block inside inline @ offset '+n.start)\n   n.kids.forEach(inline)\n  }\n  if(v.display==='flex'){\n   const ids=node.kids\n   if(ids.some(id=>dom.nodes[id].text||style(id).width==='auto'))throw Error('Flex requires explicit child widths @ offset '+node.start)\n   let base=ids.map(id=>resolve(style(id).width,w)),total=base.reduce((x,y)=>x+y,0)\n   const free=w-total-ids.reduce((s,id)=>s+extra(style(id)),0)-Math.max(0,ids.length-1)*v.gap\n   const grow=ids.reduce((s,id)=>s+style(id)['flex-grow'],0)\n   let at=X\n   ids.forEach((id,k)=>{\n    const fraction=free<0?base[k]/(total||1):style(id)['flex-grow']/(grow||1)\n    const child=box(id,at,Y,w,Math.max(0,base[k]+free*fraction))\n    at+=child.outerW+v.gap;height=Math.max(height,child.outerH);children.push(child)\n   })\n  }else for(let id of node.kids){\n   if(style(id).display==='inline')inline(id)\n   else{flush();let child=box(id,X,Y+height,w);height+=child.outerH;children.push(child)}\n  }\n  flush()\n  const h=v.height==='auto'?height:v.height,border=rect(x,y,w+2*e,h+2*e)\n  if(border.w>16384||border.h>32768)throw Error('Layout limit')\n  return cache[i]={id:i,key,children,glyphs,border,content:rect(X,Y,w,h),outerW:border.w+2*v.margin,outerH:border.h+2*v.margin,available,assigned}\n }\n const root=box(0,0,0,width)\n return {root,cache,hits,visited}\n}\n// Original five-column alphabet. Seven 5-bit rows per glyph.\nconst letters={\n A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[15,16,16,16,16,16,15],D:[30,17,17,17,17,17,30],\n E:[31,16,16,30,16,16,31],F:[31,16,16,30,16,16,16],G:[15,16,16,23,17,17,15],H:[17,17,17,31,17,17,17],\n I:[31,4,4,4,4,4,31],J:[7,2,2,2,2,18,12],K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],\n M:[17,27,21,21,17,17,17],N:[17,25,21,19,17,17,17],O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],\n Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],\n U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,27,17],X:[17,17,10,4,10,17,17],\n Y:[17,17,10,4,4,4,4],Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],\n 2:[14,17,1,2,4,8,31],3:[30,1,1,14,1,1,30],4:[2,6,10,18,31,2,2],5:[31,16,16,30,1,1,30],\n 6:[14,16,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,1,14],\n '$':[4,15,20,14,5,30,4],'.':[0,0,0,0,0,12,12],':':[0,12,12,0,12,12,0],'-':[0,0,0,31,0,0,0],'/':[1,1,2,4,8,16,16],\n '>':[0,8,4,2,4,8,0],'?':[14,17,1,2,4,0,4]\n}\nfunction rgba(hex){\n let s=hex.slice(1)\n if(s.length===3)s=s.replace(/./g,c=>c+c)\n if(s.length===6)s+='ff'\n return [0,2,4,6].map(j=>parseInt(s.slice(j,j+2),16))\n}\nfunction ink(op,x,y){\n if(!op.ch)return true\n const h=letters[op.ch.toUpperCase()]||letters['?'],k=op.box.h/8\n return !!(h[Math.floor((y-op.box.y)/k)]&(16>>Math.floor((x-op.box.x)/k)))\n}\nfunction paint(state){\n const {width,height,styles,root}=state,ops=[],pixels=new Uint8ClampedArray(width*height*4)\n let work=0\n function walk(node,clip,chain){\n  const {id,border:b,children,glyphs}=node,v=styles[id].v,m=v['border-width']\n  function draw(kind,box,color,source=id,ch){\n   const tint=rgba(color)\n   if(!tint[3])return\n   const op={kind,box,color,source,ch,clip,chain,owner:id}\n   ops.push(op)\n   const area=intersect(box,clip),x0=Math.ceil(area.x-.5),x1=Math.ceil(area.x+area.w-.5),y0=Math.ceil(area.y-.5),y1=Math.ceil(area.y+area.h-.5)\n   work+=(x1-x0)*(y1-y0)\n   if(work>8000000)throw Error('Paint limit')\n   for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){\n    if(!ink(op,x+.5,y+.5))continue\n    let j=(y*width+x)*4,alpha=tint[3]/255,under=pixels[j+3]/255*(1-alpha)\n    for(let k=0;k<3;k++)pixels[j+k]=Math.round((tint[k]*alpha+pixels[j+k]*under)/(alpha+under))\n    pixels[j+3]=Math.round(255*(alpha+under))\n   }\n  }\n  draw('background',b,v.background)\n  if(m)for(let strip of [rect(b.x,b.y,b.w,m),rect(b.x,b.y+b.h-m,b.w,m),rect(b.x,b.y+m,m,b.h-2*m),rect(b.x+b.w-m,b.y+m,m,b.h-2*m)])draw('border',strip,v['border-color'])\n  if(v.overflow==='hidden'){\n   const padding=rect(b.x+m,b.y+m,b.w-2*m,b.h-2*m)\n   clip=intersect(clip,padding);chain=chain.concat({id,box:padding})\n  }\n  for(const g of glyphs)draw('glyph',rect(g.x,g.y,g.size*5/8,g.size),styles[g.id].v.color,g.id,g.ch)\n  for(const child of children)walk(child,clip,chain)\n }\n walk(root,rect(0,0,width,height),[])\n return {pixels,ops,work}\n}\nfunction renderPage(html,css,width=400,height=304,prev=null){\n if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>1024||height>1024)throw Error('Viewport')\n const same=prev&&prev.html===html&&prev.width===width&&prev.height===height?prev:null\n const dom=same?same.dom:parse(html),list=rules(css),style=cascade(dom,list,same)\n const state={html,css,width,height,dom,list,...style,...layout(dom,style.styles,width,same)}\n return Object.assign(state,paint(state))\n}\nfunction trace(s,x,y){\n if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=s.width||y<0||y>=s.height)throw Error('Pixel')\n const j=4*(y*s.width+x),rgba=Array.from(s.pixels.slice(j,j+4)),visible=[],lost=[]\n for(let [index,op] of s.ops.entries()){\n  const u=x+.5,v=y+.5\n  const covered=inside(op.box,u,v)&&ink(op,u,v)\n  if(covered&&inside(op.clip,u,v))visible.push({index,op})\n  if(op.chain.length&&u>=op.box.x-4&&u<=op.box.x+op.box.w+4&&v>=op.box.y-4&&v<=op.box.y+op.box.h+4){\n   // Include only actual ink outside the recorded clip, at most four pixels away.\n   let d=5,point\n   for(let dx=-4;dx<=4;dx++)for(let dy=-4;dy<=4;dy++){\n    const a=u+dx,b=v+dy\n    if(Math.abs(dx)+Math.abs(dy)>=d||!inside(op.box,a,b)||inside(op.clip,a,b)||!ink(op,a,b))continue\n    d=Math.abs(dx)+Math.abs(dy);point=[a,b]\n   }\n   if(point){\n    const blockers=op.chain.filter(t=>!inside(t.box,...point))\n    if(blockers.length)lost.push({index,op,d,point,blockers})\n   }\n  }\n }\n let transmission=1\n for(let i=visible.length-1;i>=0;i--){\n  const v=visible[i];v.weight=transmission*parseIntColor(v.op.color);transmission-=v.weight\n }\n function parseIntColor(c){return c.length===9?parseInt(c.slice(7),16)/255:1}\n lost.sort((a,b)=>a.d-b.d||b.index-a.index)\n return {x,y,rgba,visible,lost}\n}\n\nconst cases=[\n {name:'Rail ticket',zh:'\u8f66\u7968',id:'fare',fix:182,html:`<article class=\"pass\">\n <header>NORTH / 07   EXPRESS</header>\n <div class=\"route\">YRK > EDI</div>\n <section class=\"row\">\n  <div class=\"info\">SEAT 18A</div>\n  <div class=\"price\" id=\"fare\">$128.50</div>\n </section>\n <footer>12 JUL / 08:45 / GATE C</footer>\n</article>`,\n css:`.pass { margin: 12px; background: #fff0b5; }\nheader { padding: 14px; background: #163d43; color: #efffb9; }\n.route { font-size: 40px; padding: 18px; }\n.row { display: flex; padding: 14px; gap: 10px; }\n.info { width: 128px; padding: 4px; }\n.price { width: 182px; font-size: 32px; overflow: hidden; color: #9d3022; }\n#fare { width: 89px; }\nfooter { padding: 14px; background: #ffc772; }\n.unused { margin: 50px; }`},\n {name:'Dispatch',zh:'\u5305\u88f9\u5355',id:'code',fix:228,html:`<main>\n <header>PARCEL LOG</header>\n <section><div id=\"code\">RX-840-42</div></section>\n <p>PRIORITY</p>\n</main>`,css:`main { margin: 12px; padding: 18px; background: #cbebea; }\nheader { font-size: 24px; }\nsection { padding: 12px; overflow: hidden; }\nsection > div { width: 85%; color: #183d78; }\n#code { width: 110px; overflow: hidden; font-size: 32px; }\np { border-width: 3px; padding: 12px; }`},\n {name:'Overprint',zh:'\u53e0\u5370',id:'layer',fix:246,html:`<article>\n <header>PRINT LAB</header>\n <section><div id=\"layer\">OVERPRINT</div></section>\n <aside>CYAN 50%</aside>\n</article>`,css:`article { margin: 12px; background: #ffe8ee; padding: 15px; }\nheader { padding: 16px; background: #743661; color: #fff; }\nsection { height: 14px; }\narticle div { width: 276px; }\n#layer { overflow: hidden; font-size: 32px; width: 116px; }\naside { padding: 28px; background: #00cad680; }`}\n]\nfunction byId(s,id){return s.dom.nodes.find(n=>n.attrs&&n.attrs.id===id)}\nfunction declaration(s,node,property){\n let at=node\n while(at){\n  const list=s.styles[at.id].from[property]\n  if(list)return {id:at.id,list}\n  if(!['color','font-size'].includes(property))break\n  at=s.dom.nodes[at.parent]\n }\n return null\n}\nfunction patch(s,id,width){\n const node=byId(s,id),winner=node&&declaration(s,node,'width')\n if(!winner)throw Error('No editable width')\n const field=winner.list[0]\n return s.css.slice(0,field.at)+width+'px'+s.css.slice(field.end)\n}\nfunction miss(s,id){\n const node=byId(s,id)\n if(!node||!s.cache[node.id])return null\n const box=s.cache[node.id].content\n for(let op of s.ops){\n  if(op.kind!=='glyph'||!op.chain.some(c=>c.id===node.id))continue\n  for(let x=Math.max(Math.ceil(box.x+box.w-.5),Math.ceil(op.box.x-.5));x<op.box.x+op.box.w&&x<s.width;x++)\n   for(let y=Math.ceil(op.box.y-.5);y<op.box.y+op.box.h&&y<s.height;y++)\n    if(ink(op,x+.5,y+.5)&&!inside(op.clip,x+.5,y+.5))\n     return {x,y,ch:op.ch,width:box.w}\n }\n return null\n}\nfunction compare(a,b){\n const same=JSON.stringify(a.root)===JSON.stringify(b.root)&&JSON.stringify(a.ops)===JSON.stringify(b.ops)&&\n  JSON.stringify(a.styles)===JSON.stringify(b.styles)&&a.pixels.length===b.pixels.length&&a.pixels.every((x,i)=>x===b.pixels[i])\n if(!same)throw Error('Incremental mismatch')\n return true\n}\nfunction delta(a,b){\n let changes=[]\n if(a.html!==b.html)return changes\n for(const c of a.cache){\n  if(!c)continue\n  const d=b.cache[c.id]\n  if(!d||JSON.stringify(c.border)!==JSON.stringify(d.border))changes.push({id:c.id,before:c.border,after:d?d.border:null})\n }\n return changes\n}\nfunction reduceCase(original,id,fix){\n let state=original,tries=0\n const before=miss(state,id)\n if(!before)throw Error('No clipping witness')\n function holds(s){\n  const found=miss(s,id)\n  if(!found||found.ch!==before.ch||found.width!==before.width)return false\n  const out=renderPage(s.html,patch(s,id,fix),s.width,s.height)\n  const t=trace(out,found.x,found.y)\n  return out.cache[byId(out,id).id].content.w===fix&&!miss(out,id)&&\n    t.visible.some(v=>v.op.ch===found.ch&&v.weight>0&&v.op.owner===byId(out,id).id)\n }\n if(!holds(state))throw Error('No width witness')\n let changed=true\n while(changed&&tries<256){\n  changed=false\n  const cuts=state.dom.nodes.slice(1).map(n=>['html',n.start,n.end,''])\n  for(const n of state.dom.nodes.slice(1))if(n.kids&&n.kids.length){\n   const body=state.html.slice(n.openEnd,state.html.lastIndexOf('</',n.end-1))\n   cuts.push(['html',n.start,n.end,body])\n  }\n  for(let rule of state.list){\n   cuts.push(['css',rule.start,rule.end])\n   for(let prop of rule.decl)cuts.push(['css',prop.start,prop.end])\n  }\n  for(let [key,a,b,insert=\"\"] of cuts){\n   if(++tries>256)break\n   const input={html:state.html,css:state.css};input[key]=input[key].slice(0,a)+insert+input[key].slice(b)\n   try{\n    const s=renderPage(input.html,input.css,state.width,state.height)\n    if(holds(s)){state=s;changed=true;break}\n   }catch{}\n  }\n }\n const compact=renderPage(state.html.trim(),state.css.trim().replace(/;+\\s*;+/g,';').replace(/\\{\\s*;+/g,'{').replace(/\\n\\s*\\n/g,'\\n'),state.width,state.height)\n if(holds(compact))state=compact\n return {html:state.html,css:state.css,fixed:patch(state,id,fix),witness:miss(state,id),tries}\n}\nfunction culprit(s,x,y){\n const t=trace(s,x,y)\n let node=t.lost.length?t.lost[0].blockers.slice(-1)[0].id:t.visible.length?t.visible[t.visible.length-1].op.owner:0\n if(!node)for(let box of s.cache)if(box&&inside(box.border,x+.5,y+.5))node=box.id\n return {t,node}\n}\n\nself.onmessage=e=>{\n try{\n  const {html,css,id,fix}=e.data\n  self.postMessage({result:reduceCase(renderPage(html,css),id,fix)})\n }catch(err){self.postMessage({error:err.message})}\n}\n";
+const $=name=>document.getElementById(name),say=(id,s)=>$(id).textContent=s,L=(en,zh)=>cn?zh:en
+let cn=false,which=0,page=null,probeX=0,probeY=0,lastDiff=[],editTimer,paused=false,worker=null,reduction=null,undo=null
+const canvas=$('screen'),context=canvas.getContext('2d')
+function label(id){
+ const n=page.dom.nodes[id]
+ if(n.tag==='#text')return label(n.parent)
+ return n.tag+(n.attrs.id?'#'+n.attrs.id:'')+' ['+n.id+']'
+}
+const boxText=b=>b?[b.x,b.y,b.w,b.h].map(v=>+v.toFixed(2)).join(', '):'—'
+function locate(s,i){
+ const lines=s.slice(0,i).split('\n')
+ return lines.length+':'+(lines[lines.length-1].length+1)
+}
+function choose(id,start,end){
+ const area=$(id)
+ if(area.value!==page[id])return
+ area.focus();area.setSelectionRange(start,end);area.scrollTop=Math.max(0,(area.value.slice(0,start).split('\n').length-3)*20)
+}
+function point(x,y){
+ probeX=Math.max(0,Math.min(399,Math.floor(x)));probeY=Math.max(0,Math.min(303,Math.floor(y)))
+ const {t,node}=culprit(page,probeX,probeY),{visible,lost,rgba}=t
+ const target=page.dom.nodes[node],candidate=lost[0],last=visible[visible.length-1]
+ $('pin').style.left=((probeX+.5)/4)+'%';$('pin').style.top=((probeY+.5)/3.04)+'%'
+ say('coord',probeX+', '+probeY)
+ $('color').style.background='rgba('+rgba.slice(0,3).join(',')+','+rgba[3]/255+')'
+ const box=page.cache[node],prop=$('prop').value
+ let id=node
+ if(['color','font-size'].includes(prop)&&(candidate||last))id=(candidate||last).op.source
+ const explanation=declaration(page,page.dom.nodes[id],prop)
+ say('source',label(node)+' · HTML '+locate(page.html,target.start)+'\n'+L('Content','内容框')+' ['+boxText(box.content)+']\n'+L('Available','父级可用')+' '+box.available+' px'+(box.assigned===undefined?'':' · flex '+box.assigned+' px')+
+  (explanation&&explanation.id!==node?'\n'+L('From ','来源 ')+label(explanation.id):''))
+ const list=$('rules')
+ list.textContent=''
+ if(explanation)for(const field of explanation.list){
+  let b=document.createElement('button')
+  b.textContent=field.selector+'  '+field.raw+'  · '+L(field.why,{wins:'胜出',specificity:'优先级较低','later declaration':'后续声明覆盖'}[field.why])+'\nCSS '+locate(page.css,field.start)+' ['+field.score.join(',')+']'
+  b.onclick=()=>choose('css',field.start,field.end)
+  list.append(b)
+ }else list.textContent=L('Default · ','默认 · ')+page.styles[id].v[prop]
+ const describe=op=>label(op.source)+' '+L(op.kind,{glyph:'字形',border:'边框',background:'背景'}[op.kind])+(op.ch?' “'+op.ch+'”':'')
+ say('painted','RGBA '+rgba.join(' ')+'\n'+(visible.length?visible.map(v=>'#'+v.index+' '+describe(v.op)+' '+v.op.color+' · '+(100*v.weight).toFixed(1)+'%\n'+L('clip ','裁切 ')+boxText(v.op.clip)).join('\n'):L('Transparent','透明')))
+ say('clipped',lost.length?lost.map(v=>'#'+v.index+' '+describe(v.op)+' · '+v.d+' px\n'+v.blockers.map(b=>label(b.id)+' ['+boxText(b.box)+']').join('\n')).join('\n'):L('None within 4 px.','4 像素内无候选。'))
+ const ex=cases[which],m=miss(page,ex.id)
+ say('why',candidate?L('Clipped by ','裁切来自 ')+label(node):last?L('Painted by ','绘制来自 ')+label(last.op.source):L('No paint at this point','此处没有绘制'))
+ say('hint',candidate?L('The glyph or box reached this edge. The clip excluded its ink. Select the winning rule to locate it.','字形或盒子延伸到边缘，裁切区域排除了它。选择胜出的规则定位源码。'):L('Pick any pixel. Use the arrows to move one pixel at a time.','点击任意像素，方向键逐像素移动。'))
+ const host=byId(page,ex.id)
+ $('fix').disabled=!undo&&(!host||!declaration(page,host,'width'))
+ say('fix',undo?L('Restore previous width','还原原宽度'):L('Set #','设置 #')+ex.id+' → '+ex.fix+' px')
+ $('reduce').disabled=!worker&&!m;$('edge').disabled=!m
+ save()
+}
+function save(){
+ const a=$('download')
+ if(a.href)URL.revokeObjectURL(a.href)
+ const file={version:'P1',caseIndex:which,html:page.html,css:page.css,point:[probeX,probeY],diff:lastDiff,reduction}
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));a.download='prism-case.json'
+}
+function messages(){
+ const words={title:L('Where did the pixels go?','像素去哪了？'),lang:L('简中','EN'),reset:L('Reset','重置'),edge:L('Find cut edge','定位裁边'),auto:paused?L('Resume edits','继续编辑'):L('Pause edits','暂停更新'),run:L('Apply','应用'),output:L('CPU bitmap','CPU 位图'),property:L('Cascade','层叠'),probe:L('Pixel history','像素历史'),visible:L('Paint at pixel','像素处绘制'),lost:L('Clipped candidates','裁掉的候选'),reduce:worker?L('Cancel','取消'):L('Reduce example','缩小例子'),download:L('Save case','下载案例'),reduceLabel:L('Reproduce the width difference','复现宽度差异')}
+ for(const k in words)say(k,words[k])
+ for(let k of ['example','screen','prop'])$(k).setAttribute('aria-label',L(k,{example:'案例',screen:'位图',prop:'属性'}[k]))
+ $('example').innerHTML=cases.map((c,i)=>'<option value="'+i+'">'+L(c.name,c.zh)+'</option>').join('');$('example').value=which
+ say('info',L('Prism P1 · Live subset renderer. Click a rule to select its source. No network, page scripts or native layout. Reduction preserves a clipped glyph and its width change. Ctrl + Enter applies edits.','Prism P1 · 现场渲染受限子集。点击规则选择源码。无网络、页面脚本或宿主排版。缩减保留被裁字形及宽度变化。Ctrl + Enter 应用。'))
+ say('engine',L('Layout visits ','布局访问 ')+page.visited+L(' · reused ',' · 复用 ')+page.hits+L(' · paint ops ',' · 绘制 ')+page.ops.length)
+ say('diff',lastDiff.map(x=>label(x.id)+'\n'+boxText(x.before)+' → '+boxText(x.after)).join('\n'))
+ say('small',reduction?reduction.html+'\n'+reduction.css+'\n'+L('After','修改后')+'\n'+reduction.fixed:'')
+ point(probeX,probeY)
+}
+function cancel(){if(worker)worker.terminate();worker=null;clearTimeout(editTimer)}
+function apply(seek=false,keepUndo=false){
+ cancel();say('status','')
+ try{
+  const h=$('html').value,c=$('css').value
+  const s=renderPage(h,c,400,304,page)
+  if(page&&page.html===h)compare(s,renderPage(h,c))
+  lastDiff=page?delta(page,s):[];page=s;reduction=null
+  context.putImageData(new ImageData(s.pixels,400,304),0,0)
+  if(!keepUndo)undo=null
+  say('diagnostic','')
+  if(seek)findEdge()
+  messages()
+ }catch(e){say('diagnostic',L('Last valid bitmap · ','保留上一张有效位图 · ')+e.message)}
+}
+function findEdge(){
+ const m=miss(page,cases[which].id)
+ if(m){probeX=m.x;probeY=m.y;$('prop').value='width';point(m.x,m.y)}
+}
+function loadCase(i){
+ which=i;const c=cases[i];page=null;paused=false
+ $('html').value=c.html;$('css').value=c.css;apply(true)
+}
+$('fix').onclick=()=>{
+ const c=cases[which]
+ if($('html').value!==page.html||$('css').value!==page.css){say('diagnostic',L('Apply edits first.','请先应用编辑。'));return}
+ if(undo){$('css').value=undo;undo=null}
+ else{undo=page.css;$('css').value=patch(page,c.id,c.fix)}
+ apply(false,true)
+}
+$('reduce').onclick=()=>{
+ if(worker){cancel();say('status','');messages();return}
+ const c=cases[which]
+ const url=URL.createObjectURL(new Blob([workerText],{type:'text/javascript'}))
+ worker=new Worker(url);URL.revokeObjectURL(url)
+ worker.onmessage=e=>{cancel();reduction=e.data.result||null;say('status',reduction?L('Rechecked · ','已复核 · ')+reduction.tries:e.data.error);messages()}
+ worker.onerror=()=>{cancel();say('status','Worker error');messages()}
+ worker.postMessage({html:page.html,css:page.css,id:c.id,fix:c.fix});messages()
+}
+$('reset').onclick=()=>loadCase(which)
+$('edge').onclick=findEdge
+$('lang').onclick=()=>{cn=!cn;messages()}
+$('example').onchange=e=>loadCase(+e.target.value)
+$('prop').onchange=()=>point(probeX,probeY)
+$('run').onclick=()=>apply()
+$('auto').onclick=()=>{paused=!paused;clearTimeout(editTimer);if(!paused)apply();messages()}
+for(let area of [$('css'),$('html')])area.oninput=()=>{cancel();if(!paused)editTimer=setTimeout(()=>apply(),220)}
+canvas.onclick=e=>{const b=canvas.getBoundingClientRect();point((e.clientX-b.left)/b.width*400,(e.clientY-b.top)/b.height*304)}
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();apply();return}
+ if(e.target!==canvas)return
+ const step={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]
+ if(step){e.preventDefault();point(probeX+step[0],probeY+step[1])}
+})
+loadCase(0)
+</script></body></html>

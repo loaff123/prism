@@ -1,4 +1,0 @@
-Node 24.24.0
-Python 3.12.16
-Runtime dependencies = none
-Test fixture = QtWebEngine 5.15.2 via Slicer 5.12.4
