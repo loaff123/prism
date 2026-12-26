@@ -1,0 +1,6 @@
+dist/
+experiments/browser-*.json
+experiments/web-*.log
+experiments/*.png
+experiments/results.json
+__pycache__/

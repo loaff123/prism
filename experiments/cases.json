@@ -1,0 +1,131 @@
+[
+  {
+    "name": "Rail ticket",
+    "zh": "车票",
+    "id": "fare",
+    "fix": 182,
+    "html": "<article class=\"pass\">\n <header>NORTH / 07   EXPRESS</header>\n <div class=\"route\">YRK > EDI</div>\n <section class=\"row\">\n  <div class=\"info\">SEAT 18A</div>\n  <div class=\"price\" id=\"fare\">$128.50</div>\n </section>\n <footer>12 JUL / 08:45 / GATE C</footer>\n</article>",
+    "css": ".pass { margin: 12px; background: #fff0b5; }\nheader { padding: 14px; background: #163d43; color: #efffb9; }\n.route { font-size: 40px; padding: 18px; }\n.row { display: flex; padding: 14px; gap: 10px; }\n.info { width: 128px; padding: 4px; }\n.price { width: 182px; font-size: 32px; overflow: hidden; color: #9d3022; }\n#fare { width: 89px; }\nfooter { padding: 14px; background: #ffc772; }\n.unused { margin: 50px; }",
+    "probe": {
+      "x": 261,
+      "y": 150,
+      "ch": "8",
+      "width": 89
+    },
+    "changes": [
+      {
+        "id": 9,
+        "before": {
+          "x": 172,
+          "y": 146,
+          "w": 89,
+          "h": 32
+        },
+        "after": {
+          "x": 172,
+          "y": 146,
+          "w": 182,
+          "h": 32
+        }
+      }
+    ],
+    "reduced": {
+      "html": "<div class=\"price\" id=\"fare\">$128.50</div>",
+      "css": ".price { font-size: 32px; overflow: hidden; }\n#fare { width: 89px; }",
+      "fixed": ".price { font-size: 32px; overflow: hidden; }\n#fare { width: 182px; }",
+      "witness": {
+        "x": 89,
+        "y": 4,
+        "ch": "8",
+        "width": 89
+      },
+      "tries": 79
+    }
+  },
+  {
+    "name": "Dispatch",
+    "zh": "包裹单",
+    "id": "code",
+    "fix": 228,
+    "html": "<main>\n <header>PARCEL LOG</header>\n <section><div id=\"code\">RX-840-42</div></section>\n <p>PRIORITY</p>\n</main>",
+    "css": "main { margin: 12px; padding: 18px; background: #cbebea; }\nheader { font-size: 24px; }\nsection { padding: 12px; overflow: hidden; }\nsection > div { width: 85%; color: #183d78; }\n#code { width: 110px; overflow: hidden; font-size: 32px; }\np { border-width: 3px; padding: 12px; }",
+    "probe": {
+      "x": 152,
+      "y": 66,
+      "ch": "4",
+      "width": 110
+    },
+    "changes": [
+      {
+        "id": 5,
+        "before": {
+          "x": 42,
+          "y": 66,
+          "w": 110,
+          "h": 32
+        },
+        "after": {
+          "x": 42,
+          "y": 66,
+          "w": 228,
+          "h": 32
+        }
+      }
+    ],
+    "reduced": {
+      "html": "<div id=\"code\">RX-840-42</div>",
+      "css": "#code { width: 110px; overflow: hidden; font-size: 32px; }",
+      "fixed": "#code { width: 228px; overflow: hidden; font-size: 32px; }",
+      "witness": {
+        "x": 110,
+        "y": 0,
+        "ch": "4",
+        "width": 110
+      },
+      "tries": 47
+    }
+  },
+  {
+    "name": "Overprint",
+    "zh": "叠印",
+    "id": "layer",
+    "fix": 246,
+    "html": "<article>\n <header>PRINT LAB</header>\n <section><div id=\"layer\">OVERPRINT</div></section>\n <aside>CYAN 50%</aside>\n</article>",
+    "css": "article { margin: 12px; background: #ffe8ee; padding: 15px; }\nheader { padding: 16px; background: #743661; color: #fff; }\nsection { height: 14px; }\narticle div { width: 276px; }\n#layer { overflow: hidden; font-size: 32px; width: 116px; }\naside { padding: 28px; background: #00cad680; }",
+    "probe": {
+      "x": 147,
+      "y": 75,
+      "ch": "R",
+      "width": 116
+    },
+    "changes": [
+      {
+        "id": 5,
+        "before": {
+          "x": 27,
+          "y": 75,
+          "w": 116,
+          "h": 32
+        },
+        "after": {
+          "x": 27,
+          "y": 75,
+          "w": 246,
+          "h": 32
+        }
+      }
+    ],
+    "reduced": {
+      "html": "<div id=\"layer\">OVERPRINT</div>",
+      "css": "#layer { overflow: hidden; font-size: 32px; width: 116px; }",
+      "fixed": "#layer { overflow: hidden; font-size: 32px; width: 246px; }",
+      "witness": {
+        "x": 120,
+        "y": 0,
+        "ch": "R",
+        "width": 116
+      },
+      "tries": 47
+    }
+  }
+]
