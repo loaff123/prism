@@ -1,5 +1,7 @@
 # Prism · Pixel inspector
 
+[Open the verified demo](https://loaff123.github.io/prism/)
+
 Open **Rail ticket** and click the cut edge of the amount, or choose **Find cut edge**. The price class asks for 182 px. The ID wins with 89 px. Inspect the lost ink of the 8 and select the winning declaration to highlight its source. Click **Set #fare → 182 px** to reveal $128.50. Restore the width and try **Reduce example**, then **Save case**. The reduced ticket needs only one element and two rules. Try the parcel and overprint examples, or edit HTML and CSS directly. Use arrow keys on the bitmap and Ctrl + Enter to apply a paused edit.
 
 ## Reproduction
